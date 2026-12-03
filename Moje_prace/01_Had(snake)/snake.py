@@ -1,23 +1,27 @@
+import random
 import pygame
 
 # Nastavení hry
 SIRKA = 600
-VYSKA = 400 
-RYCHLOST_FPS = 9  # Počet kroků za sekundu (vyšší = rychlejší)
-BARVA_POZADI = (30, 30, 46)
+VYSKA = 400
 VELIKOST_POLICKA = 20
+RYCHLOST_FPS = 9  # Počet kroků za sekundu (vyšší = rychlejší)
+
+BARVA_POZADI = (30, 30, 46)
 BARVA_HLAVY = (166, 227, 161)
 BARVA_TELA = (64, 160, 43)
+BARVA_JIDLA = (243, 139, 168)
+
 
 class HraHad:
     def __init__(self) -> None:
         pygame.init()
         pygame.display.set_caption("Had (Snake) - Pygame")
+
         self.okno = pygame.display.set_mode((SIRKA, VYSKA))
         self.hodiny = pygame.time.Clock()
         self.bezi = True
 
-        self.bezi = True
         self.nova_hra()
 
     def nova_hra(self) -> None:
@@ -30,20 +34,70 @@ class HraHad:
             (zacatek_x - VELIKOST_POLICKA, zacatek_y),
             (zacatek_x - 2 * VELIKOST_POLICKA, zacatek_y),
         ]
+        self.smer = "vpravo"
+        self.dalsi_smer = "vpravo"
 
+        self.jidlo = self.vytvor_jidlo()
+
+    def vytvor_jidlo(self) -> tuple[int, int]:
+        """Vygeneruje jídlo na náhodné volné pozici mimo tělo hada."""
+        sloupce = SIRKA // VELIKOST_POLICKA
+        radky = VYSKA // VELIKOST_POLICKA
+        obsazene = set(self.had)
+        volna_policka = [
+            (x * VELIKOST_POLICKA, y * VELIKOST_POLICKA)
+            for x in range(sloupce)
+            for y in range(radky)
+            if (x * VELIKOST_POLICKA, y * VELIKOST_POLICKA) not in obsazene
+        ]
+        return random.choice(volna_policka) if volna_policka else (0, 0)
+
+    def zmen_smer(self, novy_smer: str) -> None:
+        """Změní směr pohybu, pokud nejde o otočení o 180 stupňů."""
+        opacne_smery = {
+            "nahoru": "dolu",
+            "dolu": "nahoru",
+            "vlevo": "vpravo",
+            "vpravo": "vlevo",
+        }
+        if opacne_smery.get(novy_smer) != self.smer:
+            self.dalsi_smer = novy_smer
 
     def zpracuj_udalosti(self) -> None:
         """Zpracuje vstupy z klávesnice a zavření okna."""
+        klavesy_smeru = {
+            pygame.K_UP: "nahoru",
+            pygame.K_w: "nahoru",
+            pygame.K_DOWN: "dolu",
+            pygame.K_s: "dolu",
+            pygame.K_LEFT: "vlevo",
+            pygame.K_a: "vlevo",
+            pygame.K_RIGHT: "vpravo",
+            pygame.K_d: "vpravo",
+        }
+
         for udalost in pygame.event.get():
             if udalost.type == pygame.QUIT:
                 self.bezi = False
             elif udalost.type == pygame.KEYDOWN:
                 if udalost.key == pygame.K_ESCAPE:
                     self.bezi = False
+                elif udalost.key in klavesy_smeru:
+                    self.zmen_smer(klavesy_smeru[udalost.key])
+
     def krok(self) -> None:
         """Jeden logický krok hry."""
+        self.smer = self.dalsi_smer
         hlava_x, hlava_y = self.had[0]
-        nova_hlava = (hlava_x + VELIKOST_POLICKA, hlava_y)
+
+        pohyby = {
+            "nahoru": (0, -VELIKOST_POLICKA),
+            "dolu": (0, VELIKOST_POLICKA),
+            "vlevo": (-VELIKOST_POLICKA, 0),
+            "vpravo": (VELIKOST_POLICKA, 0),
+        }
+        posun_x, posun_y = pohyby[self.smer]
+        nova_hlava = (hlava_x + posun_x, hlava_y + posun_y)
 
         self.had.insert(0, nova_hlava)
         self.had.pop()
@@ -51,7 +105,21 @@ class HraHad:
     def vykresli(self) -> None:
         """Vykreslí herní plochu."""
         self.okno.fill(BARVA_POZADI)
-                # Had
+
+                # Jídlo
+        jidlo_x, jidlo_y = self.jidlo
+        stred_jidla = (
+            jidlo_x + VELIKOST_POLICKA // 2,
+            jidlo_y + VELIKOST_POLICKA // 2,
+        )
+        pygame.draw.circle(
+            self.okno,
+            BARVA_JIDLA,
+            stred_jidla,
+            VELIKOST_POLICKA // 2 - 2,
+        )
+
+        # Had
         for poradi, (x, y) in enumerate(self.had):
             barva = BARVA_HLAVY if poradi == 0 else BARVA_TELA
             obdelnik = pygame.Rect(
@@ -61,19 +129,24 @@ class HraHad:
                 VELIKOST_POLICKA - 2,
             )
             pygame.draw.rect(self.okno, barva, obdelnik)
+
         pygame.display.flip()
 
     def spust(self) -> None:
         """Hlavní herní smyčka."""
         while self.bezi:
-            self.vykresli()
-            self.krok()
             self.zpracuj_udalosti()
+            self.krok()
+            self.vykresli()
             self.hodiny.tick(RYCHLOST_FPS)
 
         pygame.quit()
 
-if __name__ == "__main__":
+
+def hlavni() -> None:
     hra = HraHad()
     hra.spust()
 
+
+if __name__ == "__main__":
+    hlavni()

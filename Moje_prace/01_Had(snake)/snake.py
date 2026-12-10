@@ -4,24 +4,29 @@ import pygame
 # Nastavení hry
 SIRKA = 600
 VYSKA = 400
+VYSKA_LISTY = 44 
 VELIKOST_POLICKA = 20
 RYCHLOST_FPS = 9  # Počet kroků za sekundu (vyšší = rychlejší)
 
 BARVA_POZADI = (30, 30, 46)
+BARVA_LISTY = (24, 24, 37)
 BARVA_HLAVY = (166, 227, 161)
 BARVA_TELA = (64, 160, 43)
 BARVA_JIDLA = (243, 139, 168)
-
+BARVA_TEXTU = (205, 214, 244)
 
 class HraHad:
     def __init__(self) -> None:
         pygame.init()
         pygame.display.set_caption("Had (Snake) - Pygame")
 
-        self.okno = pygame.display.set_mode((SIRKA, VYSKA))
+        self.okno = pygame.display.set_mode((SIRKA, VYSKA + VYSKA_LISTY))
         self.hodiny = pygame.time.Clock()
+        self.pismo_nadpis = pygame.font.SysFont("Segoe UI", 34, bold=True)
+        self.pismo_info = pygame.font.SysFont("Segoe UI", 16)
+        self.pismo_skore = pygame.font.SysFont("Segoe UI", 19, bold=True)
         self.bezi = True
-
+        self.nejlepsi_skore = 0 
         self.nova_hra()
 
     def nova_hra(self) -> None:
@@ -37,6 +42,8 @@ class HraHad:
         self.smer = "vpravo"
         self.dalsi_smer = "vpravo"
 
+        self.skore = 0
+        self.konec_hry = False
         self.jidlo = self.vytvor_jidlo()
 
     def vytvor_jidlo(self) -> tuple[int, int]:
@@ -84,8 +91,12 @@ class HraHad:
                     self.bezi = False
                 elif udalost.key in klavesy_smeru:
                     self.zmen_smer(klavesy_smeru[udalost.key])
+                elif udalost.key in (pygame.K_SPACE, pygame.K_r) and self.konec_hry:
+                    self.nova_hra()                   
 
     def krok(self) -> None:
+        if self.konec_hry:
+            return
         """Jeden logický krok hry."""
         self.smer = self.dalsi_smer
         hlava_x, hlava_y = self.had[0]
@@ -99,14 +110,41 @@ class HraHad:
         posun_x, posun_y = pohyby[self.smer]
         nova_hlava = (hlava_x + posun_x, hlava_y + posun_y)
 
+        # Kontrola nárazu do zdi nebo do vlastního těla
+        naraz_do_zdi = not (0 <= nova_hlava[0] < SIRKA and 0 <= nova_hlava[1] < VYSKA)
+        roste = nova_hlava == self.jidlo
+        telo_ke_kontrole = self.had if roste else self.had[:-1]
+        naraz_do_sebe = nova_hlava in telo_ke_kontrole
+
+        if naraz_do_zdi or naraz_do_sebe:
+            self.konec_hry = True
+            return
+        
+
         self.had.insert(0, nova_hlava)
-        self.had.pop()
+
+        if roste:
+            self.jidlo = self.vytvor_jidlo()
+            self.skore += 1
+            if self.skore > self.nejlepsi_skore:
+                self.nejlepsi_skore = self.skore
+        else:
+            self.had.pop()
 
     def vykresli(self) -> None:
         """Vykreslí herní plochu."""
         self.okno.fill(BARVA_POZADI)
+                # Horní lišta se skóre
+        pygame.draw.rect(self.okno, BARVA_LISTY, (0, 0, SIRKA + VYSKA_LISTY, VYSKA_LISTY))
+        text_skore = self.pismo_skore.render(
+            f"Skóre: {self.skore}  |  Nejlepší: {self.nejlepsi_skore}",
+            True,
+            BARVA_TEXTU,
+        )
+        umisteni_skore = text_skore.get_rect(center=(SIRKA // 2, VYSKA_LISTY // 2))
+        self.okno.blit(text_skore, umisteni_skore)
 
-                # Jídlo
+     # Jídlo
         jidlo_x, jidlo_y = self.jidlo
         stred_jidla = (
             jidlo_x + VELIKOST_POLICKA // 2,
@@ -129,6 +167,18 @@ class HraHad:
                 VELIKOST_POLICKA - 2,
             )
             pygame.draw.rect(self.okno, barva, obdelnik)
+
+        # Obrazovka konce hry
+        if self.konec_hry:
+            nadpis = self.pismo_nadpis.render("KONEC HRY", True, BARVA_JIDLA)
+            info = self.pismo_info.render(
+                "Stiskni MEZERNÍK nebo R pro novou hru",
+                True,
+                BARVA_TEXTU,
+            )
+            stred_y = VYSKA // 2
+            self.okno.blit(nadpis, nadpis.get_rect(center=(SIRKA // 2, stred_y - 18)))
+            self.okno.blit(info, info.get_rect(center=(SIRKA // 2, stred_y + 22)))
 
         pygame.display.flip()
 

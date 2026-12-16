@@ -44,7 +44,6 @@ class HraMinesweeper:
         self.okno = pygame.display.set_mode((SIRKA_OKNA, VYSKA_OKNA))
         self.hodiny = pygame.time.Clock()
         self.pismo = pygame.font.SysFont("Segoe UI", 20, bold=True)
-        self.pismo_nadpis = pygame.font.SysFont("Segoe UI", 34, bold=True)
         self.pismo_info = pygame.font.SysFont("Segoe UI", 18)
         self.nova_hra()
 
@@ -89,7 +88,7 @@ class HraMinesweeper:
             if soused in self.miny
         )
 
-    def odhal_vlajkuji(self, policko: tuple[int, int]) -> None:
+    def odhal_policko(self, policko: tuple[int, int]) -> None:
         if policko in self.vlajky or policko in self.odhalena:
             return
 
@@ -102,7 +101,7 @@ class HraMinesweeper:
         if self.pocet_sousednich_min(radek, sloupec) == 0:
             for soused in self.sousede(radek, sloupec):
                 if soused not in self.odhalena and soused not in self.vlajky:
-                    self.odhal_vlajkuji(soused)
+                    self.odhal_policko(soused)
 
         pocet_neodhalenych = SIRKA_POLI * VYSKA_POLI - len(self.odhalena)
         if pocet_neodhalenych == POCET_MIN:
@@ -144,7 +143,7 @@ class HraMinesweeper:
                     if self.prvni_klik:
                         self.vytvor_miny(policko)
                         self.prvni_klik = False
-                    self.odhal_vlajkuji(policko)
+                        self.odhal_policko(policko)
                 elif udalost.button == 3:
                     self.prepni_vlajku(policko)
 

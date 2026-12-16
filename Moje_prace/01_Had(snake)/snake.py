@@ -95,9 +95,9 @@ class HraHad:
                     self.nova_hra()                   
 
     def krok(self) -> None:
+        """Jeden logický krok hry."""
         if self.konec_hry:
             return
-        """Jeden logický krok hry."""
         self.smer = self.dalsi_smer
         hlava_x, hlava_y = self.had[0]
 
@@ -134,8 +134,8 @@ class HraHad:
     def vykresli(self) -> None:
         """Vykreslí herní plochu."""
         self.okno.fill(BARVA_POZADI)
-                # Horní lišta se skóre
-        pygame.draw.rect(self.okno, BARVA_LISTY, (0, 0, SIRKA + VYSKA_LISTY, VYSKA_LISTY))
+        # Horní lišta se skóre
+        pygame.draw.rect(self.okno, BARVA_LISTY, (0, 0, SIRKA, VYSKA_LISTY))
         text_skore = self.pismo_skore.render(
             f"Skóre: {self.skore}  |  Nejlepší: {self.nejlepsi_skore}",
             True,
@@ -148,7 +148,7 @@ class HraHad:
         jidlo_x, jidlo_y = self.jidlo
         stred_jidla = (
             jidlo_x + VELIKOST_POLICKA // 2,
-            jidlo_y + VELIKOST_POLICKA // 2,
+            VYSKA_LISTY + jidlo_y + VELIKOST_POLICKA // 2,
         )
         pygame.draw.circle(
             self.okno,
@@ -162,7 +162,7 @@ class HraHad:
             barva = BARVA_HLAVY if poradi == 0 else BARVA_TELA
             obdelnik = pygame.Rect(
                 x + 1,
-                y + 1,
+                VYSKA_LISTY + y + 1,
                 VELIKOST_POLICKA - 2,
                 VELIKOST_POLICKA - 2,
             )
@@ -176,7 +176,7 @@ class HraHad:
                 True,
                 BARVA_TEXTU,
             )
-            stred_y = VYSKA // 2
+            stred_y = VYSKA_LISTY + VYSKA // 2
             self.okno.blit(nadpis, nadpis.get_rect(center=(SIRKA // 2, stred_y - 18)))
             self.okno.blit(info, info.get_rect(center=(SIRKA // 2, stred_y + 22)))
 

@@ -1,0 +1,240 @@
+REZERVAČNÍ SYSTÉM KINA
+Vysvětlení kódu pro začátečníka
+================================
+
+OBSAH
+1. Dvě verze programu
+2. Pythonová verze
+3. HTML aplikace: HTML, CSS a JavaScript
+4. Jak probíhá rezervace
+5. Co je dobré vědět
+
+
+1. DVĚ VERZE PROGRAMU
+---------------------
+
+Projekt obsahuje dvě samostatné verze:
+
+- Pythonová verze ukládá data do souboru Rezervacni_system.json.
+- HTML aplikace ukládá data do paměti prohlížeče (localStorage).
+
+Tyto verze spolu nejsou propojené. Rezervace vytvořená v jedné verzi se proto
+neukáže v té druhé.
+
+
+2. PYTHONOVÁ VERZE
+------------------
+
+Pythonový soubor obsahuje funkce, které mohou být zavolány z jiného Python
+programu. Sám o sobě zatím nemá menu ani obrazovku.
+
+2.1 Importy a nastavení
+
+    import getpass
+    import json
+    from pathlib import Path
+
+- getpass umožňuje zadat kód tak, aby se při psaní nezobrazoval.
+- json umí načítat a ukládat data ve formátu JSON.
+- Path pomáhá pracovat s cestami k souborům.
+
+    SOUBOR = Path(__file__).with_name("Rezervacni_system.json")
+
+Tento řádek určí cestu k souboru s daty. Soubor bude ve stejné složce jako
+Pythonový program. Pokud soubor ještě neexistuje, funkce nacti_data() ho sama
+nevytvoří.
+
+    KOD_SPRAVCE = "2468"
+
+Toto je přístupový kód správce.
+
+2.2 Funkce nacti_data()
+
+Otevře JSON soubor a načte jeho obsah do Pythonu. Data se pak chovají jako
+slovníky a seznamy, se kterými Python umí pracovat.
+
+2.3 Funkce uloz_data(data)
+
+Zapíše předaná data do JSON souboru.
+
+- ensure_ascii=False zachová české znaky.
+- indent=2 odsazuje data, aby se soubor lépe četl.
+
+2.4 Funkce rezervuj_misto(data, id_filmu, radek, sloupec)
+
+Tato funkce provede rezervaci jednoho sedadla:
+
+1. Najde film podle jeho id.
+2. Pokud film nenajde, vyvolá chybu ValueError.
+3. Převede čísla řady a sedadla z číslování od 1 na číslování od 0.
+   Lidé obvykle říkají „první sedadlo“, ale Python ukládá první položku
+   seznamu na pozici 0.
+4. Zkontroluje, zda sedadlo existuje a zda už není obsazené.
+5. Změní hodnotu sedadla na 1 a uloží data.
+
+V matici sedadel znamená:
+
+- 0 = volné sedadlo
+- 1 = obsazené sedadlo
+
+Výraz raise ValueError(...) zastaví funkci a oznámí, co se nepovedlo.
+
+2.5 Funkce prihlas_spravce()
+
+Zeptá se uživatele na kód správce. Vrátí:
+
+- True, pokud je kód správný,
+- False, pokud je kód špatný.
+
+
+3. HTML APLIKACE: HTML, CSS A JAVASCRIPT
+----------------------------------------
+
+Soubor HTML obsahuje tři jazyky:
+
+- HTML popisuje obsah stránky.
+- CSS určuje vzhled stránky.
+- JavaScript zajišťuje, co se stane po kliknutí a jak se pracuje s daty.
+
+3.1 HTML – obsah stránky
+
+HTML vytváří nadpisy, tlačítka a formuláře. Na stránce jsou:
+
+- výběr promítání,
+- mapa sedadel a legenda,
+- tlačítko pro rezervaci,
+- přihlášení správce,
+- nastavení kina,
+- úprava, přidání a smazání promítání.
+
+Každý důležitý prvek má svůj identifikátor id, například id="film".
+JavaScript podle tohoto identifikátoru najde konkrétní prvek stránky.
+
+Atribut hidden znamená, že se prvek zatím nezobrazuje. Například správcovské
+nastavení je schované, dokud se správce nepřihlásí.
+
+3.2 CSS – vzhled stránky
+
+Pravidla CSS určují barvy, velikosti a rozmístění prvků:
+
+- .seat upravuje vzhled sedadel.
+- .seat.taken označuje obsazené sedadlo červenou barvou.
+- .seat.selected zvýrazní vybrané sedadlo.
+- #sedadla drží mapu v jejím panelu. Při větším sále lze mapu posouvat.
+- @media upravuje rozložení pro menší obrazovky, například telefon.
+
+Znak # v CSS označuje prvek podle jeho id. Tečka označuje třídu, kterou může
+mít více prvků.
+
+3.3 JavaScript – počáteční nastavení
+
+Konstanty jsou hodnoty, které program během běhu nepřepisuje:
+
+- STORAGE_KEY je název místa, kam prohlížeč uloží data aplikace.
+- ADMIN_CODE je kód správce 2468.
+
+Funkce emptySeats(pocetRad, pocetSedadla) vytvoří prázdnou mapu sedadel.
+Vnitřní seznam představuje jednu řadu a čísla v něm jednotlivá sedadla.
+
+Funkce tomorrowDate() připraví datum na další den podle místního času počítače.
+
+Funkce vytvorVychodiska() vytvoří ukázková promítání a počáteční nastavení
+kina. Použije se, když aplikace v prohlížeči ještě žádná data nemá.
+
+Proměnná data obsahuje všechna aktuálně načtená data: nastavení kina,
+promítání a jejich sedadla.
+
+3.4 Ukládání dat
+
+Prohlížeč ukládá data do localStorage. Funkce ulozit() převede data na text
+ve formátu JSON a uloží je pod názvem STORAGE_KEY.
+
+Při dalším otevření stránky se aplikace pokusí uložená data načíst. Pokud
+data nenajde, vytvoří výchozí. Starší uložená data může doplnit o nové
+nastavení sálu.
+
+Data zůstávají pouze v konkrétní kombinaci prohlížeče a uživatelského profilu.
+Na jiném počítači nebo v jiném prohlížeči se automaticky nesdílejí.
+
+3.5 Promítání a kalendář
+
+- casPromitani() spojí datum a čas promítání.
+- jeMinule() porovná čas promítání s aktuálním časem počítače.
+- aktualniPromitani() najde promítání vybrané v seznamu.
+- obnovitVyber() seřadí promítání podle data a času a zobrazí je v seznamu.
+
+Promítání v minulosti se označí a nedá se na něj běžně rezervovat.
+
+3.6 Mapa sedadel a rezervace
+
+Funkce obnovitMapu() vytvoří pro každé sedadlo jedno tlačítko:
+
+- zelené tlačítko = volné sedadlo,
+- červené tlačítko = obsazené sedadlo,
+- žluté zvýraznění = právě vybrané sedadlo.
+
+Kliknutím na volné sedadlo ho lze vybrat. Lze vybrat i více míst najednou.
+JavaScript si jejich pozice dočasně pamatuje v proměnné vybranaSedadla.
+
+Funkce rezervovatSedadlo() ověří, že je vybrané alespoň jedno místo a že
+promítání ještě neproběhlo. Vybraná sedadla označí jako obsazená a uloží
+změny.
+
+3.7 Zrušení rezervace správcem
+
+Po přihlášení může správce kliknout na obsazená sedadla. Vybraná místa si
+program pamatuje v proměnné vybranaZruseni.
+
+Funkce zrusitVybraneRezervace() se před změnou zeptá na potvrzení. Pokud
+správce potvrdí, změní vybraná sedadla zpět na volná a uloží data.
+
+3.8 Přihlášení správce a ovládání
+
+Metoda addEventListener připojí funkci k události. Například říká:
+
+    „Když uživatel klikne na toto tlačítko, spusť tuto funkci.“
+
+Při zadání správného kódu 2468 aplikace zobrazí správcovské panely. Správce
+může:
+
+- nastavit název kina a základní informace,
+- nastavit společný počet řad a sedadel,
+- upravovat nebo mazat promítání,
+- jednoduše přidat nové promítání zadáním názvu, data a času,
+- rušit jednu nebo více rezervací.
+
+Nová promítání automaticky použijí velikost sálu z nastavení kina.
+Při změně velikosti sálu se zachovají existující rezervace. Pokud by
+zmenšení sálu odstranilo rezervované sedadlo, aplikace změnu odmítne.
+
+Správce se musí znovu přihlásit po znovuotevření stránky.
+
+
+4. JAK PROBÍHÁ REZERVACE
+------------------------
+
+1. Uživatel vybere promítání.
+2. Aplikace zobrazí mapu sedadel.
+3. Uživatel klikne na jedno nebo více volných sedadel.
+4. Klikne na tlačítko pro rezervaci.
+5. JavaScript změní vybraná sedadla na obsazená.
+6. Funkce ulozit() zapíše změny do localStorage.
+7. Mapa se překreslí a sedadla se zobrazí červeně.
+
+
+5. CO JE DOBRÉ VĚDĚT
+--------------------
+
+- Kód 2468 je zapsaný přímo v programu. Je to jednoduché školní řešení, ne
+  bezpečné přihlašování.
+- Python a HTML aplikace jsou oddělené a používají různá úložiště.
+- HTML stránka ukládá rezervace pouze do prohlížeče, ve kterém je otevřená.
+- Pythonový soubor zatím obsahuje funkce, ale nemá vlastní menu ani
+  grafické rozhraní.
+
+SHRNUTÍ
+-------
+
+Pythonová část ukazuje práci s funkcemi a souborem JSON.
+HTML aplikace spojuje HTML pro obsah, CSS pro vzhled a JavaScript pro
+rezervace, správu promítání a ukládání dat v prohlížeči.

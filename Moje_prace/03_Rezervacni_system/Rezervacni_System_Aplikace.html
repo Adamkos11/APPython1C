@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rezervační systém kina</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-light: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --free: #22c55e;
+      --taken: #ef4444;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: linear-gradient(145deg, #020617, var(--bg));
+      color: var(--text);
+    }
+
+    .container {
+      width: min(960px, calc(100% - 32px));
+      margin: 32px auto;
+    }
+
+    h1, h2 { margin-top: 0; }
+
+    .toolbar,
+    .content {
+      display: grid;
+      gap: 16px;
+    }
+
+    .toolbar {
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin-bottom: 16px;
+    }
+
+    .content {
+      grid-template-columns: minmax(0, 1fr) 260px;
+    }
+
+    .content > .panel {
+      min-width: 0;
+    }
+
+    .panel {
+      padding: 20px;
+      border: 1px solid var(--panel-light);
+      border-radius: 16px;
+      background: rgba(30, 41, 59, 0.92);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    select,
+    button {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--panel-light);
+      border-radius: 10px;
+      color: var(--text);
+      background: #0f172a;
+      font: inherit;
+    }
+
+    select { padding: 8px 12px; }
+
+    button {
+      cursor: pointer;
+      border: 0;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 800;
+    }
+
+    button.secondary {
+      background: var(--panel-light);
+      color: var(--text);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .screen {
+      width: 75%;
+      margin: 0 auto 28px;
+      padding: 8px;
+      border-radius: 50% 50% 8px 8px;
+      background: linear-gradient(180deg, #bae6fd, #38bdf8);
+      color: #082f49;
+      text-align: center;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+    }
+
+    #sedadla {
+      display: grid;
+      gap: 8px;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      justify-content: start;
+      padding: 4px 4px 12px;
+    }
+
+    .seat-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: max-content;
+      min-width: 100%;
+    }
+
+    .row-label {
+      width: 20px;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .seat {
+      width: 38px;
+      height: 38px;
+      min-height: 38px;
+      border: 0;
+      border-radius: 12px 12px 8px 8px;
+      background: var(--free);
+      color: #052e16;
+      font-size: 12px;
+    }
+
+    .seat.taken {
+      background: var(--taken);
+      color: white;
+    }
+
+    .seat.selected {
+      outline: 3px solid #facc15;
+      outline-offset: 2px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 20px;
+      color: var(--muted);
+    }
+
+    .legend span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--free);
+    }
+
+    .dot.taken { background: var(--taken); }
+
+    #status {
+      min-height: 48px;
+      margin: 14px 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: #0f172a;
+      line-height: 1.35;
+    }
+
+    .admin-input {
+      margin-top: 12px;
+    }
+
+    .admin-input input {
+      width: 100%;
+      min-height: 42px;
+      margin-bottom: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--panel-light);
+      border-radius: 10px;
+      color: var(--text);
+      background: #0f172a;
+      font: inherit;
+    }
+
+    .admin-input input[type="number"] {
+      width: calc(50% - 6px);
+    }
+
+    .admin-panel {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid var(--panel-light);
+      border-radius: 16px;
+      background: rgba(30, 41, 59, 0.92);
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .admin-grid input,
+    .admin-grid select {
+      width: 100%;
+      min-height: 42px;
+      padding: 8px 10px;
+      border: 1px solid var(--panel-light);
+      border-radius: 10px;
+      color: var(--text);
+      background: #0f172a;
+      font: inherit;
+    }
+
+    .admin-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .danger {
+      background: #ef4444;
+      color: white;
+    }
+
+    .narrow-button {
+      max-width: 240px;
+      margin-top: 10px;
+    }
+
+    .help-text {
+      color: var(--muted);
+    }
+
+    @media (max-width: 760px) {
+      .content { grid-template-columns: 1fr; }
+      .seat { width: 32px; height: 32px; min-height: 32px; }
+      .seat-row { gap: 5px; }
+      .admin-actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1 id="nazevKina">Rezervační systém kina</h1>
+    <p id="informaceKina"></p>
+
+    <section class="toolbar panel">
+      <div>
+        <label for="film">Vyber promítání</label>
+        <select id="film"></select>
+      </div>
+    </section>
+
+    <section class="content">
+      <div class="panel">
+        <div class="screen">PLÁTNO</div>
+        <div id="sedadla" aria-label="Mapa sedadel"></div>
+        <div class="legend">
+          <span><i class="dot"></i> Volné</span>
+          <span><i class="dot taken"></i> Obsazené</span>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <h2>Ovládání</h2>
+        <button id="rezervovat" type="button" disabled>Rezervovat vybraná sedadla</button>
+        <button id="zrusitRezervaci" class="danger" type="button" disabled hidden>
+          Zrušit vybrané rezervace
+        </button>
+        <div id="status" role="status" aria-live="polite">Vyber si volné sedadlo.</div>
+
+        <button id="admin" class="secondary" type="button">Přihlásit správce</button>
+        <div id="adminInput" class="admin-input" hidden>
+          <label for="kod">Kód správce</label>
+          <input id="kod" type="password" inputmode="numeric">
+          <button id="potvrditKod" type="button">Potvrdit</button>
+        </div>
+      </aside>
+    </section>
+
+    <section id="spravcePanel" class="admin-panel" hidden>
+      <h2>Nastavení kina</h2>
+      <p class="help-text">Velikost sálu platí pro všechna promítání. Rezervovaná místa zůstávají zachována.</p>
+      <div class="admin-grid">
+        <div>
+          <label for="nastaveniNazev">Název kina</label>
+          <input id="nastaveniNazev" type="text">
+        </div>
+        <div>
+          <label for="nastaveniRadky">Počet řad v sále</label>
+          <input id="nastaveniRadky" type="number" min="1" max="20">
+        </div>
+        <div>
+          <label for="nastaveniSedadla">Sedadla v každé řadě</label>
+          <input id="nastaveniSedadla" type="number" min="1" max="30">
+        </div>
+        <div>
+          <label for="nastaveniInfo">Základní informace</label>
+          <input id="nastaveniInfo" type="text" placeholder="Například adresa kina">
+        </div>
+      </div>
+      <div class="narrow-button">
+        <button id="ulozitNastaveni" type="button">Uložit nastavení</button>
+      </div>
+    </section>
+
+    <section id="spravaPromitani" class="admin-panel" hidden>
+      <h2>Správa promítání</h2>
+      <div class="admin-grid">
+        <div>
+          <label for="editNazev">Název filmu</label>
+          <input id="editNazev" type="text">
+        </div>
+        <div>
+          <label for="editDatum">Datum</label>
+          <input id="editDatum" type="date">
+        </div>
+        <div>
+          <label for="editCas">Čas</label>
+          <input id="editCas" type="time">
+        </div>
+      </div>
+      <div class="admin-actions">
+        <button id="ulozitPromitani" type="button">Uložit změny</button>
+        <button id="smazatPromitani" class="danger" type="button">Smazat promítání</button>
+      </div>
+    </section>
+
+    <section id="pridatPromitaniPanel" class="admin-panel" hidden>
+      <h2>Jednoduše přidat promítání</h2>
+      <div class="admin-grid">
+        <div>
+          <label for="novyNazev">Název filmu</label>
+          <input id="novyNazev" type="text" placeholder="Například Duna 3">
+        </div>
+        <div>
+          <label for="novyDatum">Datum</label>
+          <input id="novyDatum" type="date">
+        </div>
+        <div>
+          <label for="novyCas">Čas</label>
+          <input id="novyCas" type="time" value="18:00">
+        </div>
+      </div>
+      <p class="help-text">Nové promítání použije nastavenou velikost sálu.</p>
+      <div class="narrow-button">
+        <button id="pridatPromitani" type="button">Přidat promítání</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "rezervacni-system-data";
+    const ADMIN_CODE = "2468";
+
+    function emptySeats(rows = 6, columns = 8) {
+      return Array.from({ length: rows }, () => Array(columns).fill(0));
+    }
+
+    function tomorrowDate() {
+      const date = new Date();
+      date.setDate(date.getDate() + 1);
+      return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+        .toISOString().slice(0, 10);
+    }
+
+    function vytvorVychodiska() {
+      const datum = tomorrowDate();
+      return {
+        spravce: false,
+        nastaveni: {
+          nazevKina: "Rezervační systém kina",
+          informace: "",
+          pocetRad: 6,
+          sedadelVRade: 8
+        },
+        promitani: [
+          { id: 1, nazev: "Vesmírná mise", datum, cas: "18:30", sedadla: emptySeats(6, 8) },
+          { id: 2, nazev: "Tajemný ostrov", datum, cas: "20:15", sedadla: emptySeats(6, 8) },
+          { id: 3, nazev: "Městský detektiv", datum, cas: "21:00", sedadla: emptySeats(6, 8) }
+        ]
+      };
+    }
+
+    let data;
+    try {
+      data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!data || !Array.isArray(data.promitani)) throw new Error("Neplatná data");
+      if (!data.nastaveni) {
+        const pocetRad = Math.max(1, ...data.promitani.map(item => item.sedadla.length));
+        const sedadelVRade = Math.max(
+          1,
+          ...data.promitani.flatMap(item => item.sedadla.map(radek => radek.length))
+        );
+        data.nastaveni = {
+          nazevKina: "Rezervační systém kina",
+          informace: "",
+          pocetRad,
+          sedadelVRade
+        };
+        data.promitani.forEach(item => {
+          const novaMapa = emptySeats(pocetRad, sedadelVRade);
+          item.sedadla.forEach((radek, radekIndex) => {
+            radek.forEach((obsazeno, sloupecIndex) => {
+              novaMapa[radekIndex][sloupecIndex] = obsazeno;
+            });
+          });
+          item.sedadla = novaMapa;
+        });
+      }
+      data.nastaveni = {
+        nazevKina: "Rezervační systém kina",
+        informace: "",
+        pocetRad: 6,
+        sedadelVRade: 8,
+        ...data.nastaveni
+      };
+      ulozit();
+    } catch {
+      data = vytvorVychodiska();
+      ulozit();
+    }
+
+    let vybranaSedadla = new Set();
+    let vybranaZruseni = new Set();
+    let spravcePrihlasen = false;
+
+    const filmSelect = document.getElementById("film");
+    const mapa = document.getElementById("sedadla");
+    const rezervovat = document.getElementById("rezervovat");
+    const zrusitRezervaci = document.getElementById("zrusitRezervaci");
+    const status = document.getElementById("status");
+    const adminButton = document.getElementById("admin");
+    const adminInput = document.getElementById("adminInput");
+    const kodInput = document.getElementById("kod");
+    const spravcePanel = document.getElementById("spravcePanel");
+    const spravaPromitani = document.getElementById("spravaPromitani");
+    const pridatPromitaniPanel = document.getElementById("pridatPromitaniPanel");
+
+    const editNazev = document.getElementById("editNazev");
+    const editDatum = document.getElementById("editDatum");
+    const editCas = document.getElementById("editCas");
+    const nastaveniNazev = document.getElementById("nastaveniNazev");
+    const nastaveniInfo = document.getElementById("nastaveniInfo");
+    const nastaveniRadky = document.getElementById("nastaveniRadky");
+    const nastaveniSedadla = document.getElementById("nastaveniSedadla");
+
+    function ulozit() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function casPromitani(projitani) {
+      return new Date(`${projitani.datum}T${projitani.cas}:00`);
+    }
+
+    function jeMinule(projitani) {
+      return casPromitani(projitani).getTime() < Date.now();
+    }
+
+    function aktualniPromitani() {
+      return data.promitani.find(projitani => projitani.id === Number(filmSelect.value));
+    }
+
+    function obnovitVyber() {
+      const vybranaId = filmSelect.value;
+      filmSelect.replaceChildren();
+
+      const promitani = [...data.promitani].sort((a, b) =>
+        casPromitani(a).getTime() - casPromitani(b).getTime()
+      );
+
+      for (const item of promitani) {
+        const option = document.createElement("option");
+        option.value = String(item.id);
+        const minule = jeMinule(item) ? " – proběhlé" : "";
+        option.textContent = `${item.datum} ${item.cas} – ${item.nazev}${minule}`;
+        filmSelect.appendChild(option);
+      }
+
+      if (vybranaId && promitani.some(item => String(item.id) === vybranaId)) {
+        filmSelect.value = vybranaId;
+      }
+
+      if (!promitani.length) {
+        const option = document.createElement("option");
+        option.text = "Žádné promítání";
+        filmSelect.appendChild(option);
+      }
+
+      obnovitMapu();
+      naplnitSpravce();
+    }
+
+    function naplnitSpravce() {
+      if (!spravcePrihlasen) return;
+      const item = aktualniPromitani();
+      if (item) {
+        editNazev.value = item.nazev;
+        editDatum.value = item.datum;
+        editCas.value = item.cas;
+        spravaPromitani.hidden = false;
+      } else {
+        spravaPromitani.hidden = true;
+      }
+
+      nastaveniNazev.value = data.nastaveni.nazevKina;
+      nastaveniInfo.value = data.nastaveni.informace;
+      nastaveniRadky.value = data.nastaveni.pocetRad;
+      nastaveniSedadla.value = data.nastaveni.sedadlaVRade;
+      document.getElementById("nazevKina").textContent = data.nastaveni.nazevKina;
+      document.getElementById("informaceKina").textContent = data.nastaveni.informace;
+      pridatPromitaniPanel.hidden = false;
+    }
+
+    function obnovitMapu() {
+      const item = aktualniPromitani();
+      mapa.replaceChildren();
+      vybranaSedadla.clear();
+      vybranaZruseni.clear();
+      rezervovat.disabled = true;
+      zrusitRezervaci.disabled = true;
+
+      if (!item) {
+        status.textContent = "Neexistuje žádné promítání.";
+        return;
+      }
+
+      item.sedadla.forEach((radek, radekIndex) => {
+        const radekElement = document.createElement("div");
+        radekElement.className = "seat-row";
+
+        const popisek = document.createElement("span");
+        popisek.className = "row-label";
+        popisek.textContent = String(radekIndex + 1);
+        radekElement.appendChild(popisek);
+
+        radek.forEach((obsazeno, sloupecIndex) => {
+          const sedadlo = document.createElement("button");
+          sedadlo.type = "button";
+          sedadlo.className = "seat" + (obsazeno ? " taken" : "");
+          sedadlo.textContent = String(sloupecIndex + 1);
+          sedadlo.setAttribute(
+            "aria-label",
+            `Řada ${radekIndex + 1}, sedadlo ${sloupecIndex + 1}, ${obsazeno ? "obsazené" : "volné"}`
+          );
+
+          if (obsazeno && spravcePrihlasen) {
+            sedadlo.addEventListener("click", () => {
+              vybranaSedadla.clear();
+              rezervovat.disabled = true;
+              document.querySelectorAll(".seat.selected:not(.taken)").forEach(prvek => {
+                prvek.classList.remove("selected");
+              });
+
+              const klic = `${radekIndex}-${sloupecIndex}`;
+              if (vybranaZruseni.has(klic)) {
+                vybranaZruseni.delete(klic);
+                sedadlo.classList.remove("selected");
+              } else {
+                vybranaZruseni.add(klic);
+                sedadlo.classList.add("selected");
+              }
+
+              zrusitRezervaci.disabled = vybranaZruseni.size === 0;
+              status.textContent = vybranaZruseni.size
+                ? `Vybráno rezervací ke zrušení: ${vybranaZruseni.size}.`
+                : "Vyber obsazená sedadla, jejichž rezervaci chceš zrušit.";
+            });
+          } else if (!obsazeno && !jeMinule(item)) {
+            sedadlo.addEventListener("click", () => {
+              vybranaZruseni.clear();
+              zrusitRezervaci.disabled = true;
+              document.querySelectorAll(".seat.selected.taken").forEach(prvek => {
+                prvek.classList.remove("selected");
+              });
+
+              const klic = `${radekIndex}-${sloupecIndex}`;
+              if (vybranaSedadla.has(klic)) {
+                vybranaSedadla.delete(klic);
+                sedadlo.classList.remove("selected");
+              } else {
+                vybranaSedadla.add(klic);
+                sedadlo.classList.add("selected");
+              }
+
+              rezervovat.disabled = vybranaSedadla.size === 0;
+              if (vybranaSedadla.size === 0) {
+                status.textContent = "Vyber si volné sedadlo.";
+              } else {
+                status.textContent =
+                  `Vybráno sedadel: ${vybranaSedadla.size}.`;
+              }
+            });
+          } else {
+            sedadlo.disabled = true;
+          }
+
+          radekElement.appendChild(sedadlo);
+        });
+
+        mapa.appendChild(radekElement);
+      });
+
+      if (jeMinule(item)) {
+        status.textContent = "Toto promítání již proběhlo.";
+      } else {
+        status.textContent = "Vyber si volné sedadlo.";
+      }
+    }
+
+    function rezervovatSedadlo() {
+      if (vybranaSedadla.size === 0) return;
+      const item = aktualniPromitani();
+      if (!item || jeMinule(item)) {
+        status.textContent = "Na proběhlé promítání nelze rezervovat.";
+        obnovitMapu();
+        return;
+      }
+
+      const rezervovanaMista = [];
+      for (const klic of vybranaSedadla) {
+        const [radek, sloupec] = klic.split("-").map(Number);
+        if (item.sedadla[radek][sloupec] === 1) {
+          status.textContent = "Jedno z vybraných sedadel už je obsazené.";
+          obnovitMapu();
+          return;
+        }
+        item.sedadla[radek][sloupec] = 1;
+        rezervovanaMista.push(`řada ${radek + 1}, místo ${sloupec + 1}`);
+      }
+
+      ulozit();
+      const zprava =
+        `Rezervace ${rezervovanaMista.length} sedadel byla dokončena: ${item.nazev}, ${item.datum} ${item.cas}.`;
+      obnovitMapu();
+      status.textContent = zprava;
+    }
+
+    function zrusitVybraneRezervace() {
+      if (!spravcePrihlasen || vybranaZruseni.size === 0) return;
+      const potvrdit = window.confirm(
+        `Opravdu chceš zrušit ${vybranaZruseni.size} vybraných rezervací?`
+      );
+      if (!potvrdit) return;
+
+      const item = aktualniPromitani();
+      if (!item) return;
+
+      let pocetZrusenych = 0;
+      for (const klic of vybranaZruseni) {
+        const [radek, sloupec] = klic.split("-").map(Number);
+        if (item.sedadla[radek]?.[sloupec] === 1) {
+          item.sedadla[radek][sloupec] = 0;
+          pocetZrusenych += 1;
+        }
+      }
+
+      if (pocetZrusenych === 0) {
+        status.textContent = "Vybrané rezervace už neexistují.";
+        obnovitMapu();
+        return;
+      }
+
+      ulozit();
+      obnovitMapu();
+      status.textContent = `Zrušeno rezervací: ${pocetZrusenych}. Sedadla jsou opět volná.`;
+    }
+
+    filmSelect.addEventListener("change", () => {
+      status.textContent = "Vyber si volné sedadlo.";
+      obnovitMapu();
+      naplnitSpravce();
+    });
+
+    rezervovat.addEventListener("click", rezervovatSedadlo);
+    zrusitRezervaci.addEventListener("click", zrusitVybraneRezervace);
+
+    adminButton.addEventListener("click", () => {
+      adminInput.hidden = !adminInput.hidden;
+      if (!adminInput.hidden) kodInput.focus();
+    });
+
+    document.getElementById("potvrditKod").addEventListener("click", () => {
+      if (kodInput.value === ADMIN_CODE) {
+        spravcePrihlasen = true;
+        data.spravce = true;
+        ulozit();
+        status.textContent = "Správce byl přihlášen.";
+        adminButton.textContent = "Správce přihlášen";
+        adminButton.disabled = true;
+        zrusitRezervaci.hidden = false;
+        adminInput.hidden = true;
+        spravcePanel.hidden = false;
+        document.getElementById("novyDatum").value = tomorrowDate();
+        obnovitMapu();
+        naplnitSpravce();
+        status.textContent =
+          "Správce přihlášen. Klikni na obsazená sedadla, jejichž rezervaci chceš zrušit.";
+      } else {
+        status.textContent = "Nesprávný kód správce.";
+      }
+    });
+
+    document.getElementById("ulozitNastaveni").addEventListener("click", () => {
+      const pocetRad = Number(nastaveniRadky.value);
+      const sedadelVRade = Number(nastaveniSedadla.value);
+      if (!nastaveniNazev.value.trim() || pocetRad < 1 || pocetRad > 20 ||
+          sedadelVRade < 1 || sedadelVRade > 30) {
+        status.textContent = "Zadej název kina a platný počet řad i sedadel.";
+        return;
+      }
+
+      const nelzeZmensit = data.promitani.some(item =>
+        item.sedadla.some((radek, radekIndex) =>
+          radek.some((obsazeno, sloupecIndex) =>
+            obsazeno && (radekIndex >= pocetRad || sloupecIndex >= sedadelVRade)
+          )
+        )
+      );
+      if (nelzeZmensit) {
+        status.textContent =
+          "Počet řad nebo sedadel nelze zmenšit: odstranila by se již rezervovaná místa.";
+        return;
+      }
+
+      data.nastaveni = {
+        nazevKina: nastaveniNazev.value.trim(),
+        informace: nastaveniInfo.value.trim(),
+        pocetRad,
+        sedadelVRade
+      };
+
+      for (const item of data.promitani) {
+        const novaMapa = emptySeats(pocetRad, sedadelVRade);
+        item.sedadla.forEach((radek, radekIndex) => {
+          radek.forEach((obsazeno, sloupecIndex) => {
+            if (radekIndex < pocetRad && sloupecIndex < sedadelVRade) {
+              novaMapa[radekIndex][sloupecIndex] = obsazeno;
+            }
+          });
+        });
+        item.sedadla = novaMapa;
+      }
+
+      ulozit();
+      document.getElementById("nazevKina").textContent = data.nastaveni.nazevKina;
+      document.getElementById("informaceKina").textContent = data.nastaveni.informace;
+      status.textContent = "Nastavení uloženo a použito pro všechna promítání.";
+      obnovitMapu();
+    });
+
+    document.getElementById("ulozitPromitani").addEventListener("click", () => {
+      const item = aktualniPromitani();
+      if (!item) return;
+
+      if (!editNazev.value.trim() || !editDatum.value || !editCas.value) {
+        status.textContent = "Zkontroluj název filmu, datum a čas.";
+        return;
+      }
+
+      item.nazev = editNazev.value.trim();
+      item.datum = editDatum.value;
+      item.cas = editCas.value;
+      ulozit();
+      status.textContent = "Promítání bylo uloženo.";
+      document.getElementById("nazevKina").textContent = data.nastaveni.nazevKina;
+      document.getElementById("informaceKina").textContent = data.nastaveni.informace;
+      obnovitVyber();
+    });
+
+    document.getElementById("pridatPromitani").addEventListener("click", () => {
+      const nazev = document.getElementById("novyNazev").value.trim();
+      const datum = document.getElementById("novyDatum").value;
+      const cas = document.getElementById("novyCas").value;
+      if (!nazev || !datum || !cas) {
+        status.textContent = "Vyplň název filmu, datum a čas nového promítání.";
+        return;
+      }
+
+      const novy = {
+        id: Date.now(),
+        nazev,
+        datum,
+        cas,
+        sedadla: emptySeats(data.nastaveni.pocetRad, data.nastaveni.sedadlaVRade)
+      };
+      data.promitani.push(novy);
+      ulozit();
+      filmSelect.value = String(novy.id);
+      document.getElementById("novyNazev").value = "";
+      status.textContent = "Nové promítání bylo přidáno.";
+      obnovitVyber();
+    });
+
+    document.getElementById("smazatPromitani").addEventListener("click", () => {
+      const item = aktualniPromitani();
+      if (!item) return;
+      data.promitani = data.promitani.filter(projitani => projitani.id !== item.id);
+      ulozit();
+      status.textContent = "Promítání bylo smazáno.";
+      obnovitVyber();
+    });
+
+    obnovitVyber();
+  </script>
+</body>
+</html>

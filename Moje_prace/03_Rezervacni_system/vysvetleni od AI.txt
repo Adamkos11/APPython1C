@@ -15,11 +15,13 @@ OBSAH
 
 Projekt obsahuje dvě samostatné verze:
 
-- Pythonová verze ukládá data do souboru Rezervacni_system.json.
-- HTML aplikace ukládá data do paměti prohlížeče (localStorage).
+- Pythonová verze ukládá data do souboru Rezervacni_system.json a její
+  rezervační funkce očekává seznam „filmy“.
+- HTML aplikace ukládá data do localStorage prohlížeče pod klíčem
+  „rezervacni-system-data“ a používá seznam „promitani“.
 
 Tyto verze spolu nejsou propojené. Rezervace vytvořená v jedné verzi se proto
-neukáže v té druhé.
+neukáže v té druhé. Změny HTML aplikace samy o sobě neupravují Pythonový soubor.
 
 
 2. PYTHONOVÁ VERZE
@@ -104,8 +106,8 @@ HTML vytváří nadpisy, tlačítka a formuláře. Na stránce jsou:
 - mapa sedadel a legenda,
 - tlačítko pro rezervaci,
 - přihlášení správce,
-- nastavení kina,
-- úprava, přidání a smazání promítání.
+- nabídka správy kina, promítání a sedadel,
+- přidání více filmů najednou včetně podrobností a ceny.
 
 Každý důležitý prvek má svůj identifikátor id, například id="film".
 JavaScript podle tohoto identifikátoru najde konkrétní prvek stránky.
@@ -161,9 +163,10 @@ Na jiném počítači nebo v jiném prohlížeči se automaticky nesdílejí.
 - casPromitani() spojí datum a čas promítání.
 - jeMinule() porovná čas promítání s aktuálním časem počítače.
 - aktualniPromitani() najde promítání vybrané v seznamu.
-- obnovitVyber() seřadí promítání podle data a času a zobrazí je v seznamu.
+- obnovitVyber() seřadí budoucí promítání podle data a času a zobrazí je v seznamu.
 
-Promítání v minulosti se označí a nedá se na něj běžně rezervovat.
+Promítání po plánovaném začátku zmizí z nabídky a nedá se na něj běžně
+rezervovat. Pokud stránka zůstane otevřená, nabídka se aktualizuje automaticky.
 
 3.6 Mapa sedadel a rezervace
 
@@ -195,15 +198,19 @@ Metoda addEventListener připojí funkci k události. Například říká:
     „Když uživatel klikne na toto tlačítko, spusť tuto funkci.“
 
 Při zadání správného kódu 2468 aplikace zobrazí správcovské panely. Správce
-může:
+si nejprve vybere jednu ze tří částí:
 
-- nastavit název kina a základní informace,
-- nastavit společný počet řad a sedadel,
-- upravovat nebo mazat promítání,
-- jednoduše přidat nové promítání zadáním názvu, data a času,
-- rušit jednu nebo více rezervací.
+- „Upravit kino“ nastavuje název, informace a velikost sálu.
+- „Promítání a sedadla“ upravuje název filmu, datum, čas, podrobnosti a cenu.
+  Ve stejné části lze v mapě označit obsazená sedadla a zrušit jejich rezervace.
+- „Přidat filmy“ přidá jedno nebo více promítání najednou. Každé má název,
+  datum, čas, podrobnosti a cenu. Tlačítko „Přidat další film“ přidá další
+  formulář do stejné dávky. Všechny položky musí mít platné údaje a budoucí
+  čas promítání; pokud je některá neplatná, neuloží se žádná položka z dávky.
+- Promítání lze také smazat.
 
 Nová promítání automaticky použijí velikost sálu z nastavení kina.
+Podrobnosti a cena se zobrazují u vybraného promítání. Cena se zadává v Kč.
 Při změně velikosti sálu se zachovají existující rezervace. Pokud by
 zmenšení sálu odstranilo rezervované sedadlo, aplikace změnu odmítne.
 
@@ -230,7 +237,9 @@ Správce se musí znovu přihlásit po znovuotevření stránky.
 - Python a HTML aplikace jsou oddělené a používají různá úložiště.
 - HTML stránka ukládá rezervace pouze do prohlížeče, ve kterém je otevřená.
 - Pythonový soubor zatím obsahuje funkce, ale nemá vlastní menu ani
-  grafické rozhraní.
+  grafické rozhraní. Proto se v něm změny správcovského rozhraní HTML aplikace
+  neprojeví. Aby Python uměl stejné funkce, bylo by nutné je zvlášť
+  naprogramovat a určit, zda má mít textové nebo grafické ovládání.
 
 SHRNUTÍ
 -------

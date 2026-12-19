@@ -209,6 +209,23 @@
       width: calc(50% - 6px);
     }
 
+    .admin-nav {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .admin-nav[hidden],
+    .admin-panel[hidden] {
+      display: none;
+    }
+
+    .admin-nav button[aria-pressed="true"] {
+      background: var(--accent);
+      color: #082f49;
+    }
+
     .admin-panel {
       margin-top: 16px;
       padding: 16px;
@@ -224,7 +241,8 @@
     }
 
     .admin-grid input,
-    .admin-grid select {
+    .admin-grid select,
+    .admin-grid textarea {
       width: 100%;
       min-height: 42px;
       padding: 8px 10px;
@@ -235,11 +253,32 @@
       font: inherit;
     }
 
+    .admin-grid textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .show-details {
+      margin: -12px auto 24px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .movie-entry + .movie-entry {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--panel-light);
+    }
+
     .admin-actions {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-top: 10px;
+    }
+
+    #akceNovychPromitani {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .danger {
@@ -276,9 +315,22 @@
       </div>
     </section>
 
+    <nav id="adminNav" class="admin-nav" aria-label="Nabídka správy" hidden>
+      <button type="button" class="secondary" data-admin-view="kino" aria-pressed="false">
+        Upravit kino
+      </button>
+      <button type="button" class="secondary" data-admin-view="promitani" aria-pressed="false">
+        Promítání a sedadla
+      </button>
+      <button type="button" data-admin-view="pridat" aria-pressed="false">
+        + Přidat filmy
+      </button>
+    </nav>
+
     <section class="content">
       <div class="panel">
         <div class="screen">PLÁTNO</div>
+        <div id="informacePromitani" class="show-details" aria-live="polite"></div>
         <div id="sedadla" aria-label="Mapa sedadel"></div>
         <div class="legend">
           <span><i class="dot"></i> Volné</span>
@@ -304,7 +356,7 @@
     </section>
 
     <section id="spravcePanel" class="admin-panel" hidden>
-      <h2>Nastavení kina</h2>
+      <h2>Úprava kina</h2>
       <p class="help-text">Velikost sálu platí pro všechna promítání. Rezervovaná místa zůstávají zachována.</p>
       <div class="admin-grid">
         <div>
@@ -330,7 +382,8 @@
     </section>
 
     <section id="spravaPromitani" class="admin-panel" hidden>
-      <h2>Správa promítání</h2>
+      <h2>Promítání a rezervace sedadel</h2>
+      <p class="help-text">Vyber promítání v nabídce nahoře. Kliknutím na obsazená sedadla vybereš rezervace ke zrušení.</p>
       <div class="admin-grid">
         <div>
           <label for="editNazev">Název filmu</label>
@@ -344,6 +397,14 @@
           <label for="editCas">Čas</label>
           <input id="editCas" type="time">
         </div>
+        <div>
+          <label for="editPodrobnosti">Podrobnosti</label>
+          <textarea id="editPodrobnosti" rows="3"></textarea>
+        </div>
+        <div>
+          <label for="editCena">Cena (Kč)</label>
+          <input id="editCena" type="number" min="0" step="0.01">
+        </div>
       </div>
       <div class="admin-actions">
         <button id="ulozitPromitani" type="button">Uložit změny</button>
@@ -352,26 +413,37 @@
     </section>
 
     <section id="pridatPromitaniPanel" class="admin-panel" hidden>
-      <h2>Jednoduše přidat promítání</h2>
-      <div class="admin-grid">
-        <div>
-          <label for="novyNazev">Název filmu</label>
-          <input id="novyNazev" type="text" placeholder="Například Duna 3">
-        </div>
-        <div>
-          <label for="novyDatum">Datum</label>
-          <input id="novyDatum" type="date">
-        </div>
-        <div>
-          <label for="novyCas">Čas</label>
-          <input id="novyCas" type="time" value="18:00">
-        </div>
-      </div>
-      <p class="help-text">Nové promítání použije nastavenou velikost sálu.</p>
-      <div class="narrow-button">
-        <button id="pridatPromitani" type="button">Přidat promítání</button>
+      <h2>Přidat filmy</h2>
+      <p class="help-text">Každý film bude mít vlastní promítání a mapu sedadel. Všechny položky přidáš najednou.</p>
+      <div id="seznamNovychPromitani"></div>
+      <div id="akceNovychPromitani" class="admin-actions">
+        <button id="pridatRadekPromitani" class="secondary" type="button">+ Přidat další film</button>
+        <button id="ulozitNovaPromitani" type="button">Přidat filmy</button>
       </div>
     </section>
+
+    <template id="sablonaPromitani">
+      <div class="movie-entry">
+        <div class="admin-grid">
+          <label>Název filmu
+            <input type="text" data-field="nazev" placeholder="Například Duna 3" required>
+          </label>
+          <label>Datum
+            <input type="date" data-field="datum" required>
+          </label>
+          <label>Čas
+            <input type="time" data-field="cas" value="18:00" required>
+          </label>
+          <label>Cena (Kč)
+            <input type="number" data-field="cena" min="0" step="0.01" required>
+          </label>
+          <label>Podrobnosti
+            <textarea data-field="podrobnosti" rows="3" placeholder="Krátký popis filmu"></textarea>
+          </label>
+        </div>
+        <button class="secondary" data-odebrat-promitani type="button" hidden>Odebrat film</button>
+      </div>
+    </template>
   </main>
 
   <script>
@@ -449,6 +521,7 @@
     let vybranaSedadla = new Set();
     let vybranaZruseni = new Set();
     let spravcePrihlasen = false;
+    let timerPromitani;
 
     const filmSelect = document.getElementById("film");
     const mapa = document.getElementById("sedadla");
@@ -458,17 +531,22 @@
     const adminButton = document.getElementById("admin");
     const adminInput = document.getElementById("adminInput");
     const kodInput = document.getElementById("kod");
+    const adminNav = document.getElementById("adminNav");
     const spravcePanel = document.getElementById("spravcePanel");
     const spravaPromitani = document.getElementById("spravaPromitani");
     const pridatPromitaniPanel = document.getElementById("pridatPromitaniPanel");
+    const seznamNovychPromitani = document.getElementById("seznamNovychPromitani");
 
     const editNazev = document.getElementById("editNazev");
     const editDatum = document.getElementById("editDatum");
     const editCas = document.getElementById("editCas");
+    const editPodrobnosti = document.getElementById("editPodrobnosti");
+    const editCena = document.getElementById("editCena");
     const nastaveniNazev = document.getElementById("nastaveniNazev");
     const nastaveniInfo = document.getElementById("nastaveniInfo");
     const nastaveniRadky = document.getElementById("nastaveniRadky");
     const nastaveniSedadla = document.getElementById("nastaveniSedadla");
+    let aktivniAdminSekce = null;
 
     function ulozit() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -482,23 +560,37 @@
       return casPromitani(projitani).getTime() < Date.now();
     }
 
+    function naplanovatAktualizaciPromitani() {
+      clearTimeout(timerPromitani);
+      const nejblizsi = data.promitani
+        .map(casPromitani)
+        .filter(cas => cas.getTime() > Date.now())
+        .sort((a, b) => a.getTime() - b.getTime())[0];
+
+      if (nejblizsi) {
+        timerPromitani = setTimeout(
+          obnovitVyber,
+          Math.min(nejblizsi.getTime() - Date.now() + 1, 2_147_483_647)
+        );
+      }
+    }
+
     function aktualniPromitani() {
       return data.promitani.find(projitani => projitani.id === Number(filmSelect.value));
     }
 
-    function obnovitVyber() {
-      const vybranaId = filmSelect.value;
+    function obnovitVyber(idVybrat = filmSelect.value) {
+      const vybranaId = idVybrat;
       filmSelect.replaceChildren();
 
-      const promitani = [...data.promitani].sort((a, b) =>
-        casPromitani(a).getTime() - casPromitani(b).getTime()
-      );
+      const promitani = data.promitani
+        .filter(item => !jeMinule(item))
+        .sort((a, b) => casPromitani(a).getTime() - casPromitani(b).getTime());
 
       for (const item of promitani) {
         const option = document.createElement("option");
         option.value = String(item.id);
-        const minule = jeMinule(item) ? " – proběhlé" : "";
-        option.textContent = `${item.datum} ${item.cas} – ${item.nazev}${minule}`;
+        option.textContent = `${item.datum} ${item.cas} – ${item.nazev}`;
         filmSelect.appendChild(option);
       }
 
@@ -508,12 +600,13 @@
 
       if (!promitani.length) {
         const option = document.createElement("option");
-        option.text = "Žádné promítání";
+        option.text = "Žádné nadcházející promítání";
         filmSelect.appendChild(option);
       }
 
       obnovitMapu();
       naplnitSpravce();
+      naplanovatAktualizaciPromitani();
     }
 
     function naplnitSpravce() {
@@ -523,10 +616,16 @@
         editNazev.value = item.nazev;
         editDatum.value = item.datum;
         editCas.value = item.cas;
-        spravaPromitani.hidden = false;
+        editPodrobnosti.value = item.podrobnosti || "";
+        editCena.value = item.cena ?? "";
       } else {
-        spravaPromitani.hidden = true;
+        editNazev.value = "";
+        editDatum.value = "";
+        editCas.value = "";
+        editPodrobnosti.value = "";
+        editCena.value = "";
       }
+      spravaPromitani.hidden = aktivniAdminSekce !== "promitani" || !item;
 
       nastaveniNazev.value = data.nastaveni.nazevKina;
       nastaveniInfo.value = data.nastaveni.informace;
@@ -534,7 +633,42 @@
       nastaveniSedadla.value = data.nastaveni.sedadlaVRade;
       document.getElementById("nazevKina").textContent = data.nastaveni.nazevKina;
       document.getElementById("informaceKina").textContent = data.nastaveni.informace;
-      pridatPromitaniPanel.hidden = false;
+    }
+
+    function zobrazitAdminSekci(sekce) {
+      aktivniAdminSekce = sekce;
+      spravcePanel.hidden = sekce !== "kino";
+      pridatPromitaniPanel.hidden = sekce !== "pridat";
+      zrusitRezervaci.hidden = sekce !== "promitani";
+
+      adminNav.querySelectorAll("[data-admin-view]").forEach(tlacitko => {
+        tlacitko.setAttribute(
+          "aria-pressed",
+          String(tlacitko.dataset.adminView === sekce)
+        );
+      });
+      naplnitSpravce();
+    }
+
+    function aktualizovatOdebiraciTlacitka() {
+      const polozky = seznamNovychPromitani.querySelectorAll(".movie-entry");
+      polozky.forEach(polozka => {
+        polozka.querySelector("[data-odebrat-promitani]").hidden = polozky.length === 1;
+      });
+    }
+
+    function pridatRadekPromitani() {
+      const sablona = document.getElementById("sablonaPromitani");
+      const polozka = sablona.content.firstElementChild.cloneNode(true);
+      polozka.querySelector('[data-field="datum"]').value = tomorrowDate();
+      seznamNovychPromitani.appendChild(polozka);
+      aktualizovatOdebiraciTlacitka();
+    }
+
+    function dalsiIdPromitani() {
+      let id = Date.now();
+      while (data.promitani.some(item => item.id === id)) id += 1;
+      return id;
     }
 
     function obnovitMapu() {
@@ -546,9 +680,18 @@
       zrusitRezervaci.disabled = true;
 
       if (!item) {
+        document.getElementById("informacePromitani").textContent =
+          "Žádné nadcházející promítání.";
         status.textContent = "Neexistuje žádné promítání.";
         return;
       }
+
+      const podrobnosti = item.podrobnosti?.trim();
+      const cena = item.cena === undefined || item.cena === null || item.cena === ""
+        ? "Cena neuvedena"
+        : `Cena: ${Number(item.cena).toLocaleString("cs-CZ")} Kč`;
+      document.getElementById("informacePromitani").textContent =
+        [podrobnosti, cena].filter(Boolean).join(" · ");
 
       item.sedadla.forEach((radek, radekIndex) => {
         const radekElement = document.createElement("div");
@@ -700,6 +843,24 @@
     rezervovat.addEventListener("click", rezervovatSedadlo);
     zrusitRezervaci.addEventListener("click", zrusitVybraneRezervace);
 
+    adminNav.querySelectorAll("[data-admin-view]").forEach(tlacitko => {
+      tlacitko.addEventListener("click", () => {
+        zobrazitAdminSekci(tlacitko.dataset.adminView);
+      });
+    });
+
+    document.getElementById("pridatRadekPromitani").addEventListener(
+      "click",
+      pridatRadekPromitani
+    );
+
+    seznamNovychPromitani.addEventListener("click", udalost => {
+      const tlacitko = udalost.target.closest("[data-odebrat-promitani]");
+      if (!tlacitko) return;
+      tlacitko.closest(".movie-entry").remove();
+      aktualizovatOdebiraciTlacitka();
+    });
+
     adminButton.addEventListener("click", () => {
       adminInput.hidden = !adminInput.hidden;
       if (!adminInput.hidden) kodInput.focus();
@@ -713,14 +874,12 @@
         status.textContent = "Správce byl přihlášen.";
         adminButton.textContent = "Správce přihlášen";
         adminButton.disabled = true;
-        zrusitRezervaci.hidden = false;
         adminInput.hidden = true;
-        spravcePanel.hidden = false;
-        document.getElementById("novyDatum").value = tomorrowDate();
+        adminNav.hidden = false;
+        zobrazitAdminSekci(null);
         obnovitMapu();
-        naplnitSpravce();
         status.textContent =
-          "Správce přihlášen. Klikni na obsazená sedadla, jejichž rezervaci chceš zrušit.";
+          "Správce přihlášen. Vyber jednu z možností správy.";
       } else {
         status.textContent = "Nesprávný kód správce.";
       }
@@ -778,14 +937,23 @@
       const item = aktualniPromitani();
       if (!item) return;
 
-      if (!editNazev.value.trim() || !editDatum.value || !editCas.value) {
-        status.textContent = "Zkontroluj název filmu, datum a čas.";
+      const cenaText = editCena.value.trim();
+      const cena = Number(cenaText);
+      if (!editNazev.value.trim() || !editDatum.value || !editCas.value ||
+          (cenaText && (!Number.isFinite(cena) || cena < 0))) {
+        status.textContent = "Zkontroluj název, datum, čas a platnou cenu.";
         return;
       }
 
       item.nazev = editNazev.value.trim();
       item.datum = editDatum.value;
       item.cas = editCas.value;
+      item.podrobnosti = editPodrobnosti.value.trim();
+      if (cenaText) {
+        item.cena = cena;
+      } else {
+        delete item.cena;
+      }
       ulozit();
       status.textContent = "Promítání bylo uloženo.";
       document.getElementById("nazevKina").textContent = data.nastaveni.nazevKina;
@@ -793,28 +961,48 @@
       obnovitVyber();
     });
 
-    document.getElementById("pridatPromitani").addEventListener("click", () => {
-      const nazev = document.getElementById("novyNazev").value.trim();
-      const datum = document.getElementById("novyDatum").value;
-      const cas = document.getElementById("novyCas").value;
-      if (!nazev || !datum || !cas) {
-        status.textContent = "Vyplň název filmu, datum a čas nového promítání.";
+    document.getElementById("ulozitNovaPromitani").addEventListener("click", () => {
+      const polozky = [...seznamNovychPromitani.querySelectorAll(".movie-entry")];
+      const novaPromitani = polozky.map(polozka => {
+        const hodnota = nazev => polozka.querySelector(`[data-field="${nazev}"]`).value.trim();
+        return {
+          nazev: hodnota("nazev"),
+          datum: hodnota("datum"),
+          cas: hodnota("cas"),
+          podrobnosti: hodnota("podrobnosti"),
+          cenaText: hodnota("cena")
+        };
+      });
+
+      const neplatnyIndex = novaPromitani.findIndex(item =>
+        !item.nazev || !item.datum || !item.cas || !item.cenaText ||
+        !Number.isFinite(Number(item.cenaText)) || Number(item.cenaText) < 0 ||
+        casPromitani(item).getTime() <= Date.now()
+      );
+      if (neplatnyIndex !== -1) {
+        status.textContent =
+          `Zkontroluj údaje a zadej budoucí čas u filmu ${neplatnyIndex + 1}.`;
+        const prvniPrazdnePole = polozky[neplatnyIndex].querySelector(":invalid");
+        if (prvniPrazdnePole) prvniPrazdnePole.focus();
         return;
       }
 
-      const novy = {
-        id: Date.now(),
-        nazev,
-        datum,
-        cas,
+      const nove = novaPromitani.map(item => ({
+        id: dalsiIdPromitani(),
+        nazev: item.nazev,
+        datum: item.datum,
+        cas: item.cas,
+        podrobnosti: item.podrobnosti,
+        cena: Number(item.cenaText),
         sedadla: emptySeats(data.nastaveni.pocetRad, data.nastaveni.sedadlaVRade)
-      };
-      data.promitani.push(novy);
+      }));
+      data.promitani.push(...nove);
       ulozit();
-      filmSelect.value = String(novy.id);
-      document.getElementById("novyNazev").value = "";
-      status.textContent = "Nové promítání bylo přidáno.";
-      obnovitVyber();
+      seznamNovychPromitani.replaceChildren();
+      pridatRadekPromitani();
+      obnovitVyber(String(nove[0].id));
+      status.textContent =
+        `Přidáno promítání: ${nove.length}. Vybráno je první z nich.`;
     });
 
     document.getElementById("smazatPromitani").addEventListener("click", () => {
@@ -826,6 +1014,7 @@
       obnovitVyber();
     });
 
+    pridatRadekPromitani();
     obnovitVyber();
   </script>
 </body>

@@ -5,6 +5,14 @@
 - Webová aplikace je v souboru `Rezervacni_System_Aplikace.html`.
 - Otevři HTML soubor v internetovém prohlížeči.
 - Rezervace a nastavení se ukládají do `localStorage` daného prohlížeče.
+- Pythonový soubor `Rezervacni_system.py` obsahuje pomocné funkce pro načtení,
+  uložení a rezervaci sedadla. Aktuálně ještě není propojený s webovou aplikací.
+
+## Osobní cíl
+
+Cílem je lépe pochopit spojení práce s daty, uživatelskou logikou a ukládáním
+stavu aplikace. V dalším kroku bych chtěl propojit Pythonovou část s webovou
+aplikací, aby obě části používaly společný soubor s daty nebo API.
 
 ## Funkce webové aplikace
 

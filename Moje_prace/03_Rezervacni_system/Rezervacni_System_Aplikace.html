@@ -481,6 +481,8 @@
 
     let data;
     try {
+      // Přečteme uložený stav, aby rezervace i nastavení zůstaly po obnovení
+      // stránky zachované. Starší data doplníme o výchozí nastavení sálu.
       data = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (!data || !Array.isArray(data.promitani)) throw new Error("Neplatná data");
       if (!data.nastaveni) {
@@ -561,6 +563,8 @@
     }
 
     function naplanovatAktualizaciPromitani() {
+      // Časovač obnoví nabídku právě ve chvíli, kdy začne nejbližší promítání.
+      // Bez této kontroly by zobrazení bylo dočasně zastaralé i bez obnovení stránky.
       clearTimeout(timerPromitani);
       const nejblizsi = data.promitani
         .map(casPromitani)
@@ -871,7 +875,6 @@
         spravcePrihlasen = true;
         data.spravce = true;
         ulozit();
-        status.textContent = "Správce byl přihlášen.";
         adminButton.textContent = "Správce přihlášen";
         adminButton.disabled = true;
         adminInput.hidden = true;

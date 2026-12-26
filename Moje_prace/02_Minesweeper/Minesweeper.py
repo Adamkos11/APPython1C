@@ -70,6 +70,8 @@ class HraMinesweeper:
                     yield soused_radek, soused_sloupec
 
     def vytvor_miny(self, prvni_policko: tuple[int, int]) -> None:
+        # První klik nesmí být náhodou mina ani okamžité zobrazení celé okolní
+        # oblasti. Nejnebezpečnější stav se proto vytvoří až po prvním výběru.
         zakazane_policka = {prvni_policko}
         zakazane_policka.update(self.sousede(*prvni_policko))
 
@@ -99,6 +101,8 @@ class HraMinesweeper:
 
         self.odhalena.add(policko)
         if self.pocet_sousednich_min(radek, sloupec) == 0:
+            # Prázdná políčka nemají číslo ani miny v okolí; otevřou i sousedy,
+            # aby hráč nemusel odkrývat velkou bezpečnou oblast po jednom kliknutí.
             for soused in self.sousede(radek, sloupec):
                 if soused not in self.odhalena and soused not in self.vlajky:
                     self.odhal_policko(soused)
@@ -143,7 +147,9 @@ class HraMinesweeper:
                     if self.prvni_klik:
                         self.vytvor_miny(policko)
                         self.prvni_klik = False
-                        self.odhal_policko(policko)
+                    # Odhalením se musí pokračovat i po prvním kliknutí; jinak by
+                    # se po jeho provedení žádná další políčka otevřít nedala.
+                    self.odhal_policko(policko)
                 elif udalost.button == 3:
                     self.prepni_vlajku(policko)
 

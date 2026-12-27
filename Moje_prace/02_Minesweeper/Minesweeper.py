@@ -4,14 +4,17 @@ import sys
 import pygame
 
 
-SIRKA_POLI = 16
-VYSKA_POLI = 16
 VELIKOST_POLICKA = 32
-POCET_MIN = 40
 VYSKA_LISTY = 44
 
-SIRKA_OKNA = SIRKA_POLI * VELIKOST_POLICKA
-VYSKA_OKNA = VYSKA_LISTY + VYSKA_POLI * VELIKOST_POLICKA
+UROVNE = {
+    "lehka": {"nazev": "LEHKA", "sirky": 9, "vysky": 9, "miny": 10},
+    "stredni": {"nazev": "STREDNI", "sirky": 16, "vysky": 16, "miny": 40},
+    "tezka": {"nazev": "TEZKA", "sirky": 30, "vysky": 16, "miny": 99},
+}
+
+SIRKA_MENU = 520
+VYSKA_MENU = 280
 
 BARVA_POZADI = (30, 30, 46)
 BARVA_LISTY = (24, 24, 37)
@@ -41,13 +44,35 @@ class HraMinesweeper:
         pygame.init()
         pygame.display.set_caption("Minesweeper")
 
-        self.okno = pygame.display.set_mode((SIRKA_OKNA, VYSKA_OKNA))
+        self.okno = pygame.display.set_mode((SIRKA_MENU, VYSKA_MENU))
         self.hodiny = pygame.time.Clock()
         self.pismo = pygame.font.SysFont("Segoe UI", 20, bold=True)
         self.pismo_info = pygame.font.SysFont("Segoe UI", 18)
+        self.pismo_menu = pygame.font.SysFont("Segoe UI", 24, bold=True)
+        self.rezim = "menu"
+        self.prechozi_vysledek = ""
+        self.uroven = "stredni"
+        self.nastav_uroven("stredni")
+        self.rezim = "menu"
+
+    def nastav_uroven(self, nazvy_klice: str) -> None:
+        nastaveni = UROVNE[nazvy_klice]
+        self.uroven = nazvy_klice
+        self.SIRKA_POLI = nastaveni["sirky"]
+        self.VYSKA_POLI = nastaveni["vysky"]
+        self.POCET_MIN = nastaveni["miny"]
+        self.SIRKA_OKNA = self.SIRKA_POLI * VELIKOST_POLICKA
+        self.VYSKA_OKNA = VYSKA_LISTY + self.VYSKA_POLI * VELIKOST_POLICKA
+        self.okno = pygame.display.set_mode((self.SIRKA_OKNA, self.VYSKA_OKNA))
         self.nova_hra()
 
+    def zobraz_menu(self, vysledek: str = "") -> None:
+        self.rezim = "menu"
+        self.prechozi_vysledek = vysledek
+        self.okno = pygame.display.set_mode((SIRKA_MENU, VYSKA_MENU))
+
     def nova_hra(self) -> None:
+        self.rezim = "hra"
         self.miny: set[tuple[int, int]] = set()
         self.odhalena: set[tuple[int, int]] = set()
         self.vlajky: set[tuple[int, int]] = set()
@@ -64,8 +89,8 @@ class HraMinesweeper:
                 soused_radek = radek + delta_radek
                 soused_sloupec = sloupec + delta_sloupec
                 if (
-                    0 <= soused_radek < VYSKA_POLI
-                    and 0 <= soused_sloupec < SIRKA_POLI
+                    0 <= soused_radek < self.VYSKA_POLI
+                    and 0 <= soused_sloupec < self.SIRKA_POLI
                 ):
                     yield soused_radek, soused_sloupec
 
@@ -77,11 +102,11 @@ class HraMinesweeper:
 
         mozna_policka = [
             (radek, sloupec)
-            for radek in range(VYSKA_POLI)
-            for sloupec in range(SIRKA_POLI)
+            for radek in range(self.VYSKA_POLI)
+            for sloupec in range(self.SIRKA_POLI)
             if (radek, sloupec) not in zakazane_policka
         ]
-        self.miny = set(random.sample(mozna_policka, POCET_MIN))
+        self.miny = set(random.sample(mozna_policka, self.POCET_MIN))
 
     def pocet_sousednich_min(self, radek: int, sloupec: int) -> int:
         return sum(
@@ -97,6 +122,7 @@ class HraMinesweeper:
         radek, sloupec = policko
         if policko in self.miny:
             self.konec_hry = True
+            self.zobraz_menu("KONEC HRY")
             return
 
         self.odhalena.add(policko)
@@ -107,10 +133,11 @@ class HraMinesweeper:
                 if soused not in self.odhalena and soused not in self.vlajky:
                     self.odhal_policko(soused)
 
-        pocet_neodhalenych = SIRKA_POLI * VYSKA_POLI - len(self.odhalena)
-        if pocet_neodhalenych == POCET_MIN:
+        pocet_neodhalenych = self.SIRKA_POLI * self.VYSKA_POLI - len(self.odhalena)
+        if pocet_neodhalenych == self.POCET_MIN:
             self.konec_hry = True
             self.vitezstvi = True
+            self.zobraz_menu("VYHRÁL JSI!")
 
     def prepni_vlajku(self, policko: tuple[int, int]) -> None:
         if policko in self.odhalena or self.konec_hry:
@@ -118,19 +145,79 @@ class HraMinesweeper:
 
         if policko in self.vlajky:
             self.vlajky.remove(policko)
-        elif len(self.vlajky) < POCET_MIN:
+        elif len(self.vlajky) < self.POCET_MIN:
             self.vlajky.add(policko)
+
+    def recty_menu(self) -> dict[str, pygame.Rect]:
+        return {
+            "lehka": pygame.Rect(35, 115, 150, 100),
+            "stredni": pygame.Rect(185, 115, 150, 100),
+            "tezka": pygame.Rect(335, 115, 150, 100),
+        }
+
+    def vykresli_menu(self) -> None:
+        self.okno.fill(BARVA_POZADI)
+
+        nadpis = "ZVOL UROVEN"
+        if self.prechozi_vysledek:
+            nadpis = f"{self.prechozi_vysledek} - ZVOL NOVOU UROVEN"
+
+        text_nadpisu = self.pismo_menu.render(nadpis, True, BARVA_TEXTU)
+        self.okno.blit(
+            text_nadpisu,
+            text_nadpisu.get_rect(center=(SIRKA_MENU // 2, 42)),
+        )
+
+        for klice, obdelnik in self.recty_menu().items():
+            nastaveni = UROVNE[klice]
+            pygame.draw.rect(self.okno, BARVA_LISTY, obdelnik, border_radius=10)
+            pygame.draw.rect(self.okno, BARVA_SKRYTO, obdelnik, 2, border_radius=10)
+
+            nazev = self.pismo.render(nastaveni["nazev"], True, BARVA_TEXTU)
+            popis = self.pismo_info.render(
+                f"{nastaveni['sirky']} x {nastaveni['vysky']}  |  {nastaveni['miny']} min",
+                True,
+                BARVA_TEXTU,
+            )
+            cislo = self.pismo_info.render(
+                "1" if klice == "lehka" else "2" if klice == "stredni" else "3",
+                True,
+                BARVA_VLAJKY,
+            )
+            self.okno.blit(nazev, nazev.get_rect(center=(obdelnik.centerx, obdelnik.top + 25)))
+            self.okno.blit(popis, popis.get_rect(center=(obdelnik.centerx, obdelnik.top + 58)))
+            self.okno.blit(cislo, cislo.get_rect(center=(obdelnik.centerx, obdelnik.bottom - 14)))
+
+        pygame.display.flip()
 
     def zpracuj_udalosti(self) -> bool:
         for udalost in pygame.event.get():
             if udalost.type == pygame.QUIT:
                 return False
 
+            if self.rezim == "menu":
+                if udalost.type == pygame.KEYDOWN:
+                    if udalost.key == pygame.K_ESCAPE:
+                        return False
+                    if udalost.key == pygame.K_1:
+                        self.nastav_uroven("lehka")
+                    elif udalost.key == pygame.K_2:
+                        self.nastav_uroven("stredni")
+                    elif udalost.key == pygame.K_3:
+                        self.nastav_uroven("tezka")
+
+                if udalost.type == pygame.MOUSEBUTTONDOWN and udalost.button == 1:
+                    for klice, obdelnik in self.recty_menu().items():
+                        if obdelnik.collidepoint(udalost.pos):
+                            self.nastav_uroven(klice)
+                            break
+                continue
+
             if udalost.type == pygame.KEYDOWN:
                 if udalost.key == pygame.K_ESCAPE:
                     return False
                 if udalost.key in (pygame.K_r, pygame.K_SPACE):
-                    self.nova_hra()
+                    self.zobraz_menu()
 
             if udalost.type == pygame.MOUSEBUTTONDOWN and not self.konec_hry:
                 mysi_x, mysi_y = udalost.pos
@@ -139,7 +226,7 @@ class HraMinesweeper:
 
                 sloupec = mysi_x // VELIKOST_POLICKA
                 radek = (mysi_y - VYSKA_LISTY) // VELIKOST_POLICKA
-                if not (0 <= radek < VYSKA_POLI and 0 <= sloupec < SIRKA_POLI):
+                if not (0 <= radek < self.VYSKA_POLI and 0 <= sloupec < self.SIRKA_POLI):
                     continue
 
                 policko = (radek, sloupec)
@@ -189,15 +276,19 @@ class HraMinesweeper:
                 self.okno.blit(text, umisteni)
 
     def vykresli(self) -> None:
+        if self.rezim == "menu":
+            self.vykresli_menu()
+            return
+
         self.okno.fill(BARVA_POZADI)
         pygame.draw.rect(
             self.okno,
             BARVA_LISTY,
-            (0, 0, SIRKA_OKNA, VYSKA_LISTY),
+            (0, 0, self.SIRKA_OKNA, VYSKA_LISTY),
         )
 
         pocet_vlajek = len(self.vlajky)
-        stav = f"Miny: {POCET_MIN - pocet_vlajek}"
+        stav = f"Miny: {self.POCET_MIN - pocet_vlajek}"
         if self.konec_hry:
             stav = "VYHRÁL JSI!" if self.vitezstvi else "KONEC HRY"
 
@@ -210,11 +301,11 @@ class HraMinesweeper:
         text_stavu = self.pismo.render(stav, True, barva_stavu)
         self.okno.blit(
             text_stavu,
-            text_stavu.get_rect(center=(SIRKA_OKNA // 2, VYSKA_LISTY // 2)),
+            text_stavu.get_rect(center=(self.SIRKA_OKNA // 2, VYSKA_LISTY // 2)),
         )
 
-        for radek in range(VYSKA_POLI):
-            for sloupec in range(SIRKA_POLI):
+        for radek in range(self.VYSKA_POLI):
+            for sloupec in range(self.SIRKA_POLI):
                 self.vykresli_policko(radek, sloupec)
 
         if self.konec_hry:
@@ -223,13 +314,13 @@ class HraMinesweeper:
                 True,
                 BARVA_TEXTU,
             )
-            pozadi = pygame.Surface((SIRKA_OKNA, 32), pygame.SRCALPHA)
+            pozadi = pygame.Surface((self.SIRKA_OKNA, 32), pygame.SRCALPHA)
             pozadi.fill((24, 24, 37, 220))
-            pozadi_y = VYSKA_OKNA - 32
+            pozadi_y = self.VYSKA_OKNA - 32
             self.okno.blit(pozadi, (0, pozadi_y))
             self.okno.blit(
                 text,
-                text.get_rect(center=(SIRKA_OKNA // 2, pozadi_y + 16)),
+                text.get_rect(center=(self.SIRKA_OKNA // 2, pozadi_y + 16)),
             )
 
         pygame.display.flip()

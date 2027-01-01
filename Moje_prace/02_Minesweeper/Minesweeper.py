@@ -4,9 +4,11 @@ import sys
 import pygame
 
 
+# Rozměry herní plochy jsou v pixelech; horní lišta je mimo mřížku.
 VELIKOST_POLICKA = 32
 VYSKA_LISTY = 44
 
+# Každá úroveň určuje počet sloupců, řádků a min.
 UROVNE = {
     "lehka": {"nazev": "LEHKA", "sirky": 9, "vysky": 9, "miny": 10},
     "stredni": {"nazev": "STREDNI", "sirky": 16, "vysky": 16, "miny": 40},
@@ -27,6 +29,7 @@ BARVA_TEXTU = (205, 214, 244)
 BARVA_VITEZSTVI = (166, 227, 161)
 BARVA_PROHRA = (243, 139, 168)
 
+# Barvy čísel ukazují, kolik min sousedí s odhaleným políčkem.
 BARVY_CISEL = {
     1: (35, 75, 180),
     2: (30, 115, 55),
@@ -40,7 +43,10 @@ BARVY_CISEL = {
 
 
 class HraMinesweeper:
+    """Spravuje stav hry, vstupy hráče a vykreslování okna."""
+
     def __init__(self) -> None:
+        """Připraví Pygame a zobrazí nabídku obtížnosti."""
         pygame.init()
         pygame.display.set_caption("Minesweeper")
 
@@ -56,6 +62,7 @@ class HraMinesweeper:
         self.rezim = "menu"
 
     def nastav_uroven(self, nazvy_klice: str) -> None:
+        """Nastaví rozměry a počet min pro vybranou úroveň."""
         nastaveni = UROVNE[nazvy_klice]
         self.uroven = nazvy_klice
         self.SIRKA_POLI = nastaveni["sirky"]
@@ -67,11 +74,13 @@ class HraMinesweeper:
         self.nova_hra()
 
     def zobraz_menu(self, vysledek: str = "") -> None:
+        """Přepne z herní plochy do nabídky, případně zobrazí výsledek."""
         self.rezim = "menu"
         self.prechozi_vysledek = vysledek
         self.okno = pygame.display.set_mode((SIRKA_MENU, VYSKA_MENU))
 
     def nova_hra(self) -> None:
+        """Vynuluje stav kola; rozmístění min se odloží až na první klik."""
         self.rezim = "hra"
         self.miny: set[tuple[int, int]] = set()
         self.odhalena: set[tuple[int, int]] = set()
@@ -81,6 +90,7 @@ class HraMinesweeper:
         self.prvni_klik = True
 
     def sousede(self, radek: int, sloupec: int):
+        """Postupně vrací platné sousední souřadnice včetně diagonál."""
         for delta_radek in (-1, 0, 1):
             for delta_sloupec in (-1, 0, 1):
                 if delta_radek == 0 and delta_sloupec == 0:
@@ -97,6 +107,7 @@ class HraMinesweeper:
     def vytvor_miny(self, prvni_policko: tuple[int, int]) -> None:
         # První klik nesmí být náhodou mina ani okamžité zobrazení celé okolní
         # oblasti. Nejnebezpečnější stav se proto vytvoří až po prvním výběru.
+        # První políčko i jeho okolí jsou bezpečné pro začátek hry.
         zakazane_policka = {prvni_policko}
         zakazane_policka.update(self.sousede(*prvni_policko))
 
@@ -109,6 +120,7 @@ class HraMinesweeper:
         self.miny = set(random.sample(mozna_policka, self.POCET_MIN))
 
     def pocet_sousednich_min(self, radek: int, sloupec: int) -> int:
+        """Spočítá miny v osmi okolních políčkách."""
         return sum(
             1
             for soused in self.sousede(radek, sloupec)
@@ -116,6 +128,7 @@ class HraMinesweeper:
         )
 
     def odhal_policko(self, policko: tuple[int, int]) -> None:
+        """Odkryje políčko, rozšíří prázdnou oblast a zkontroluje výhru."""
         if policko in self.vlajky or policko in self.odhalena:
             return
 
@@ -140,6 +153,7 @@ class HraMinesweeper:
             self.zobraz_menu("VYHRÁL JSI!")
 
     def prepni_vlajku(self, policko: tuple[int, int]) -> None:
+        """Přidá nebo odebere vlajku; jejich počet nepřekročí počet min."""
         if policko in self.odhalena or self.konec_hry:
             return
 
@@ -149,6 +163,7 @@ class HraMinesweeper:
             self.vlajky.add(policko)
 
     def recty_menu(self) -> dict[str, pygame.Rect]:
+        """Vrátí oblasti tlačítek úrovní pro vykreslení a klikání."""
         return {
             "lehka": pygame.Rect(35, 115, 150, 100),
             "stredni": pygame.Rect(185, 115, 150, 100),
@@ -156,6 +171,7 @@ class HraMinesweeper:
         }
 
     def vykresli_menu(self) -> None:
+        """Vykreslí nabídku obtížnosti a předchozí výsledek."""
         self.okno.fill(BARVA_POZADI)
 
         nadpis = "ZVOL UROVEN"
@@ -191,6 +207,7 @@ class HraMinesweeper:
         pygame.display.flip()
 
     def zpracuj_udalosti(self) -> bool:
+        """Zpracuje události okna; False znamená, že se má hra ukončit."""
         for udalost in pygame.event.get():
             if udalost.type == pygame.QUIT:
                 return False
@@ -243,6 +260,7 @@ class HraMinesweeper:
         return True
 
     def vykresli_policko(self, radek: int, sloupec: int) -> None:
+        """Vykreslí jedno políčko včetně miny, vlajky nebo čísla."""
         policko = (radek, sloupec)
         x = sloupec * VELIKOST_POLICKA
         y = VYSKA_LISTY + radek * VELIKOST_POLICKA
@@ -276,6 +294,7 @@ class HraMinesweeper:
                 self.okno.blit(text, umisteni)
 
     def vykresli(self) -> None:
+        """Vykreslí aktuální nabídku nebo herní plochu."""
         if self.rezim == "menu":
             self.vykresli_menu()
             return
@@ -326,6 +345,7 @@ class HraMinesweeper:
         pygame.display.flip()
 
     def spust(self) -> None:
+        """Spustí hlavní smyčku hry a po jejím ukončení zavře Pygame."""
         bezi = True
         while bezi:
             bezi = self.zpracuj_udalosti()
@@ -337,6 +357,7 @@ class HraMinesweeper:
 
 
 def hlavni() -> None:
+    """Vytvoří hru a předá jí řízení programu."""
     hra = HraMinesweeper()
     hra.spust()
 

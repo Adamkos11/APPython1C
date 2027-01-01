@@ -16,19 +16,19 @@ OBSAH
 Projekt obsahuje dvě samostatné verze:
 
 - Pythonová verze ukládá data do souboru Rezervacni_system.json a její
-  rezervační funkce očekává seznam „filmy“.
+  rezervační funkce pracuje se seznamem „promitani“.
 - HTML aplikace ukládá data do localStorage prohlížeče pod klíčem
-  „rezervacni-system-data“ a používá seznam „promitani“.
+  „rezervacni-system-data“ a používá stejný datový formát.
 
-Tyto verze spolu nejsou propojené. Rezervace vytvořená v jedné verzi se proto
-neukáže v té druhé. Změny HTML aplikace samy o sobě neupravují Pythonový soubor.
+Tlačítka „Exportovat JSON“ a „Importovat JSON“ přenášejí data mezi verzemi.
+Python upraví exportovaný soubor; po jeho importu se změny zobrazí ve webu.
 
 
 2. PYTHONOVÁ VERZE
 ------------------
 
-Pythonový soubor obsahuje funkce, které mohou být zavolány z jiného Python
-programu. Sám o sobě zatím nemá menu ani obrazovku.
+Pythonový soubor obsahuje funkce pro práci se společným JSON souborem a po
+spuštění nabízí jednoduchou rezervaci v terminálu.
 
 2.1 Importy a nastavení
 
@@ -43,8 +43,8 @@ programu. Sám o sobě zatím nemá menu ani obrazovku.
     SOUBOR = Path(__file__).with_name("Rezervacni_system.json")
 
 Tento řádek určí cestu k souboru s daty. Soubor bude ve stejné složce jako
-Pythonový program. Pokud soubor ještě neexistuje, funkce nacti_data() ho sama
-nevytvoří.
+Pythonový program. Nejprve exportuj data ve webové aplikaci a ulož soubor
+vedle Pythonového programu. Funkce nacti_data() soubor sama nevytvoří.
 
     KOD_SPRAVCE = "2468"
 
@@ -66,13 +66,16 @@ Zapíše předaná data do JSON souboru.
 
 Tato funkce provede rezervaci jednoho sedadla:
 
-1. Najde film podle jeho id.
-2. Pokud film nenajde, vyvolá chybu ValueError.
+1. Najde promítání podle jeho id.
+2. Pokud promítání nenajde, vyvolá chybu ValueError.
 3. Převede čísla řady a sedadla z číslování od 1 na číslování od 0.
    Lidé obvykle říkají „první sedadlo“, ale Python ukládá první položku
    seznamu na pozici 0.
 4. Zkontroluje, zda sedadlo existuje a zda už není obsazené.
-5. Změní hodnotu sedadla na 1 a uloží data.
+5. Změní hodnotu sedadla na 1 a uloží společný JSON soubor.
+
+Příkaz `python Rezervacni_system.py` zobrazí promítání a umožní provést
+rezervaci z terminálu. Poté aktualizovaný soubor importuj do webové aplikace.
 
 V matici sedadel znamená:
 
@@ -234,12 +237,11 @@ Správce se musí znovu přihlásit po znovuotevření stránky.
 
 - Kód 2468 je zapsaný přímo v programu. Je to jednoduché školní řešení, ne
   bezpečné přihlašování.
-- Python a HTML aplikace jsou oddělené a používají různá úložiště.
+- Python a HTML aplikace používají odlišná úložiště, ale předávají si data
+  společným JSON souborem pomocí exportu a importu.
 - HTML stránka ukládá rezervace pouze do prohlížeče, ve kterém je otevřená.
-- Pythonový soubor zatím obsahuje funkce, ale nemá vlastní menu ani
-  grafické rozhraní. Proto se v něm změny správcovského rozhraní HTML aplikace
-  neprojeví. Aby Python uměl stejné funkce, bylo by nutné je zvlášť
-  naprogramovat a určit, zda má mít textové nebo grafické ovládání.
+- Pythonový program nabízí pouze jednoduchou rezervaci v terminálu. Správu
+  kina a promítání stále provádí webová aplikace.
 
 SHRNUTÍ
 -------

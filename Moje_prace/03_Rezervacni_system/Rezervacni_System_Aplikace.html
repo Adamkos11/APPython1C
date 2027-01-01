@@ -277,6 +277,12 @@
       margin-top: 10px;
     }
 
+    .file-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
     #akceNovychPromitani {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -312,6 +318,14 @@
       <div>
         <label for="film">Vyber promítání</label>
         <select id="film"></select>
+      </div>
+      <div>
+        <label>Přenos dat s Pythonem</label>
+        <div class="file-actions">
+          <button id="exportovatData" class="secondary" type="button">Exportovat JSON</button>
+          <button id="importovatData" class="secondary" type="button">Importovat JSON</button>
+        </div>
+        <input id="souborDat" type="file" accept="application/json,.json" hidden>
       </div>
     </section>
 
@@ -526,6 +540,7 @@
     let timerPromitani;
 
     const filmSelect = document.getElementById("film");
+    const souborDat = document.getElementById("souborDat");
     const mapa = document.getElementById("sedadla");
     const rezervovat = document.getElementById("rezervovat");
     const zrusitRezervaci = document.getElementById("zrusitRezervaci");
@@ -553,6 +568,75 @@
     function ulozit() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     }
+
+    function overitImportovanaData(importovanaData) {
+      const nastaveni = importovanaData?.nastaveni;
+      if (!Array.isArray(importovanaData?.promitani) ||
+          !Number.isInteger(nastaveni?.pocetRad) || nastaveni.pocetRad < 1 ||
+          nastaveni.pocetRad > 20 ||
+          !Number.isInteger(nastaveni?.sedadelVRade) || nastaveni.sedadelVRade < 1 ||
+          nastaveni.sedadelVRade > 30 ||
+          typeof nastaveni.nazevKina !== "string" ||
+          typeof nastaveni.informace !== "string") {
+        throw new Error("Soubor nemá platný formát rezervačního systému.");
+      }
+
+      const idPromitani = new Set();
+      for (const item of importovanaData.promitani) {
+        if (!Number.isInteger(item.id) || idPromitani.has(item.id) ||
+            typeof item.nazev !== "string" || !item.nazev.trim() ||
+            typeof item.datum !== "string" || typeof item.cas !== "string" ||
+            !Array.isArray(item.sedadla) ||
+            item.sedadla.length !== nastaveni.pocetRad ||
+            item.sedadla.some(radek =>
+              !Array.isArray(radek) || radek.length !== nastaveni.sedadelVRade ||
+              radek.some(sedadlo => sedadlo !== 0 && sedadlo !== 1)
+            )) {
+          throw new Error("Soubor obsahuje neplatné promítání nebo mapu sedadel.");
+        }
+        idPromitani.add(item.id);
+      }
+    }
+
+    document.getElementById("exportovatData").addEventListener("click", () => {
+      const soubor = new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json"
+      });
+      const odkaz = document.createElement("a");
+      odkaz.href = URL.createObjectURL(soubor);
+      odkaz.download = "Rezervacni_system.json";
+      odkaz.click();
+      setTimeout(() => URL.revokeObjectURL(odkaz.href), 1000);
+      status.textContent = "Data byla exportována do souboru Rezervacni_system.json.";
+    });
+
+    document.getElementById("importovatData").addEventListener("click", () => {
+      souborDat.click();
+    });
+
+    souborDat.addEventListener("change", async () => {
+      const soubor = souborDat.files[0];
+      if (!soubor) return;
+
+      try {
+        const importovanaData = JSON.parse(await soubor.text());
+        overitImportovanaData(importovanaData);
+        importovanaData.spravce = false;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(importovanaData));
+        data = importovanaData;
+        spravcePrihlasen = false;
+        adminButton.disabled = false;
+        adminButton.textContent = "Přihlásit správce";
+        adminNav.hidden = true;
+        zobrazitAdminSekci(null);
+        obnovitVyber();
+        status.textContent = "Data byla importována ze souboru.";
+      } catch (chyba) {
+        status.textContent = `Import se nezdařil: ${chyba.message}`;
+      } finally {
+        souborDat.value = "";
+      }
+    });
 
     function casPromitani(projitani) {
       return new Date(`${projitani.datum}T${projitani.cas}:00`);
@@ -881,8 +965,7 @@
         adminNav.hidden = false;
         zobrazitAdminSekci(null);
         obnovitMapu();
-        status.textContent =
-          "Správce přihlášen. Vyber jednu z možností správy.";
+        status.textContent = "Správce byl přihlášen.";
       } else {
         status.textContent = "Nesprávný kód správce.";
       }
